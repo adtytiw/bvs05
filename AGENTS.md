@@ -8,7 +8,7 @@ Exam-prep notes for **BVS05** (semester exam, Winter). One folder per subject, o
 bvs05/
   Basic Python Programming (02 Dec)/       7 units, notes written
   DOTNET Programming Using C# (04 Dec)/    6 units, checklist + PYQs only
-  Entrepreneurship Development (07 Dec)/   6 units, checklist + PYQs only
+  Entrepreneurship Development (07 Dec)/   6 units, notes written
   Statistical Programming Using R (09 Dec)/ 7 units, notes written
     solving/                                worked problems, one file per unit
 ```
@@ -130,7 +130,7 @@ EOF
 |---|---|---|
 | Basic Python Programming | 7 | all written |
 | DOTNET Programming Using C# | 6 | checklist and PYQs only |
-| Entrepreneurship Development | 6 | checklist and PYQs only |
+| Entrepreneurship Development | 6 | all written (theory subject, no `solving/`) |
 | Statistical Programming Using R | 7 | all written, with `solving/` (7 files) |
 
 Update this table when a subject is finished.
