@@ -7,9 +7,11 @@ Exam-prep notes for **BVS05** (semester exam, Winter). One folder per subject, o
 ```
 bvs05/
   Basic Python Programming (02 Dec)/       7 units, notes written
-  DOTNET Programming Using C# (04 Dec)/    6 units, checklist + PYQs only
-  Entrepreneurship Development (07 Dec)/   6 units, checklist + PYQs only
-  Statistical Programming Using R (09 Dec)/ 7 units, checklist + PYQs only
+  DOTNET Programming Using C# (04 Dec)/    6 units, notes written
+    code/                                   PYQ answers and programs, one file per unit
+  Entrepreneurship Development (07 Dec)/   6 units, notes written
+  Statistical Programming Using R (09 Dec)/ 7 units, notes written
+    solving/                                worked problems, one file per unit
 ```
 
 Folder name = subject + exam date. `.obsidian/`, `.trash/` and the timetable file are git-ignored; do not commit them.
@@ -55,8 +57,30 @@ The checkbox list is the **syllabus**. The PYQs are previous-year questions: the
 - **Tables: max 4 columns** (phone width).
 - **Blank line before every table** and before every `---` rule. (A `---` directly under text turns that text into a heading; a table directly under text will not render.)
 - **Never put a pipe character inside a table cell**, even inside backticks. Write "pipe (OR)" in words.
-- **Never start inline code with an equals sign** (`` `=` ``, `` `==` ``): Dataview treats it as a query. Write `a == b`, `x = 5` instead.
+- **Never start inline code with an equals sign** (a lone one, or a double one): Dataview treats it as a query. Write `a == b` or `x = 5` instead, and never put just the operator alone in backticks.
 - Inside normal text, avoid `{{`, `<%` and `[!` sequences.
+- **Avoid a double colon** in text or tables (Dataview reads "key, double colon, value" as an inline field). Write `read_excel()` instead of a package name joined to a function with double colons. Inside code blocks it is fine.
+- Dataview also runs inline code that starts with a dollar sign followed by an equals sign (inline JavaScript); never write that either.
+
+## Maths subjects and the `solving/` folder
+
+Used for numerical subjects (done for Statistical Programming Using R; reuse for any other maths-heavy subject).
+
+**Programming subjects with long PYQ lists** (DOTNET) use a `code/` folder the same way: `code/N. Topic PYQ Solutions.md` holds every PYQ with its answer or full program, and the chapter note's `## PYQs` section is a single link to it.
+
+- **Maths in LaTeX** using Obsidian's built-in math: inline `$...$`, display `$$...$$`. This is core Obsidian, not a plugin.
+  - Write "given" as `\mid` (never a pipe character) so tables do not break
+  - Avoid `{{`; keep `$` signs balanced
+  - Keep display equations short for phone width
+- **Beginner-friendly**: assume the user has not studied the subject. Define every symbol and term the first time it appears, in plain words, then give the formula. Add a tiny example where it helps.
+- **`solving/` folder** inside the subject folder, one file per unit that has numerical or programming problems: `N. Topic Solved Problems.md`.
+  - The chapter note links to it at the top and from the relevant PYQ answer; the solving file links back with `../`
+  - Use relative markdown links with `%20` for spaces. **No heading anchors** (`#...`): Obsidian and GitHub differ
+  - Order: the PYQ problems first (Problem 1, 2, ...), then likely exam-type practice
+  - Each problem: question, idea in one or two lines, numbered steps with the formula and numbers, a bold final answer, then the R code if the subject uses R
+- For theory-only PYQs, the PYQ answer outline sits in the chapter note and the worked numbers sit in `solving/`.
+- **Verify every number** before writing it (no R installed here, so check with plain Python `math`). For random output, say the exact numbers depend on the seed. State assumptions such as "no replacement".
+- Tables of values (critical values, distributions) go **vertical** (2 to 3 columns), not wide.
 
 ## Workflow when picking up a new subject or unit
 
@@ -73,12 +97,19 @@ Checks the formatting rules above. Prints nothing wrong when the list is empty.
 ```bash
 python3 -I - <<'EOF'
 import re, glob
-for f in sorted(glob.glob("*/[0-9]*.md")):
-    L = open(f).read().split("\n"); inc = False; bad = []
+for f in sorted(glob.glob("*/[0-9]*.md") + glob.glob("*/solving/*.md") + glob.glob("*/code/*.md")):
+    L = open(f).read().split("\n"); inc = False; bad = []; blk = False
     for i, l in enumerate(L):
+        if re.match(r"```\s*dataview", l, re.I): bad.append((i+1, "dataview code block"))
         if l.startswith("```"): inc = not inc; continue
         if inc: continue
-        if re.search(r"(^|[^A-Za-z0-9_`])`=", l): bad.append((i+1, "inline code starts with ="))
+        n2 = l.count("$$")
+        if n2 % 2: blk = not blk
+        if not blk and n2 == 0 and l.replace("$$", "").count("$") % 2 and "`$`" not in l: bad.append((i+1, "odd number of $"))
+        for m in re.finditer(r"(`+)(.+?)\1", l):
+            c = m.group(2).strip()
+            if c.startswith("=") or c.startswith("$="): bad.append((i+1, "inline code starts with = (Dataview)"))
+        if "::" in l: bad.append((i+1, "double colon (Dataview inline field)"))
         if l.startswith("|") and i and not L[i-1].startswith("|") and L[i-1].strip(): bad.append((i+1, "table needs blank line above"))
         if l.strip() == "---" and i and L[i-1].strip(): bad.append((i+1, "--- needs blank line above"))
         if l.startswith("|"):
@@ -87,8 +118,9 @@ for f in sorted(glob.glob("*/[0-9]*.md")):
             h = L[j+1].count("|") - 1
             if h > 4: bad.append((i+1, f"{h} columns"))
             if l.count("|") - 1 != h: bad.append((i+1, "cell count mismatch (pipe in a cell?)"))
-        if re.search(r"dataview|\[!|\{\{|<%", l, re.I): bad.append((i+1, "plugin syntax"))
+        if re.search(r"\bdataview\b|\[!|\{\{|<%", l): bad.append((i+1, "plugin syntax"))
     if inc: bad.append(("EOF", "unclosed code fence"))
+    if blk: bad.append(("EOF", "unclosed $$ block"))
     print(f, bad or "ok")
 EOF
 ```
@@ -104,8 +136,8 @@ EOF
 | Subject | Units | State |
 |---|---|---|
 | Basic Python Programming | 7 | all written |
-| DOTNET Programming Using C# | 6 | checklist and PYQs only |
-| Entrepreneurship Development | 6 | checklist and PYQs only |
-| Statistical Programming Using R | 7 | checklist and PYQs only |
+| DOTNET Programming Using C# | 6 | all written, with `code/` (6 files) |
+| Entrepreneurship Development | 6 | all written (theory subject, no `solving/`) |
+| Statistical Programming Using R | 7 | all written, with `solving/` (7 files) |
 
 Update this table when a subject is finished.
